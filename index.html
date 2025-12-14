@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROC Toy Drive Pickup Map</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/leaflet.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Arial', sans-serif; background: #1a1a1a; }
+        
+        /* Login Screen */
+        #login-screen {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #000000 0%, #1a1a1a 50%, #2d2d2d 100%);
+        }
+        
+        .login-container {
+            background: #000;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(218, 165, 32, 0.3);
+            border: 3px solid #DAA520;
+            max-width: 400px;
+            width: 90%;
+        }
+        
+        .login-logo {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .login-logo img {
+            max-width: 280px;
+            width: 100%;
+            height: auto;
+        }
+        
+        .login-title {
+            color: #DAA520;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 25px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .login-form input {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 2px solid #DAA520;
+            background: #1a1a1a;
+            color: #fff;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        .login-form input:focus {
+            outline: none;
+            border-color: #FFD700;
+            background: #2d2d2d;
+        }
+        
+        .login-form input::placeholder {
+            color: #888;
+        }
+        
+        .login-form button {
+            width: 100%;
+            padding: 15px;
+            background: #DAA520;
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+        }
+        
+        .login-form button:hover {
+            background: #FFD700;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(218, 165, 32, 0.4);
+        }
+        
+        .error-message {
+            color: #ff4444;
+            text-align: center;
+            margin-top: 15px;
+            font-size: 14px;
+            display: none;
+        }
+        
+        /* Map Screen */
+        #map-screen {
+            display: none;
+        }
+        
+        #map {
+            height: 100vh;
+            width: 100%;
+            background: #2d2d2d;
+        }
+        
+        .info-panel {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(0, 0, 0, 0.95);
+            padding: 18px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(218, 165, 32, 0.4);
+            border: 2px solid #DAA520;
+            z-index: 1000;
+            max-width: 280px;
+            max-height: 90vh;
+            overflow-y: auto;
+            color: #fff;
+        }
+        
+        .panel-logo {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        
+        .panel-logo img {
+            max-width: 180px;
+            width: 100%;
+            height: auto;
+        }
+        
+        .info-panel h3 {
+            margin: 0 0 12px 0;
+            font-size: 18px;
+            color: #DAA520;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .filter-section {
+            margin: 15px 0;
+            padding: 15px 0;
+            border-top: 2px solid #DAA520;
+            border-bottom: 2px solid #DAA520;
+        }
+        
+        .filter-title {
+            color: #DAA520;
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        
+        .filter-buttons {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        
+        .filter-btn {
+            flex: 1;
+            padding: 6px 10px;
+            background: #2d2d2d;
+            color: #DAA520;
+            border: 1px solid #DAA520;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        
+        .filter-btn:hover {
+            background: #DAA520;
+            color: #000;
+        }
+        
+        .zone-filter {
+            margin: 8px 0;
+            display: flex;
+            align-items: center;
+            font-size: 15px;
+            color: #fff;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 5px;
+            transition: background 0.2s;
+        }
+        
+        .zone-filter:hover {
+            background: rgba(218, 165, 32, 0.1);
+        }
+        
+        .zone-filter input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            margin-right: 10px;
+            cursor: pointer;
+            accent-color: #DAA520;
+        }
+        
+        .zone-filter label {
+            cursor: pointer;
+            flex: 1;
+        }
+        
+        .zone-count {
+            color: #DAA520;
+            font-weight: bold;
+            margin-left: 5px;
+        }
+        
+        .stats {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px solid #DAA520;
+            font-size: 15px;
+            color: #fff;
+        }
+        
+        .stats div {
+            margin: 8px 0;
+        }
+        
+        .stats strong {
+            color: #DAA520;
+        }
+        
+        .load-status {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #DAA520;
+            color: #000;
+            padding: 12px 25px;
+            border-radius: 8px;
+            z-index: 1000;
+            font-size: 16px;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(218, 165, 32, 0.4);
+            display: none;
+        }
+        
+        /* Leaflet popup customization */
+        .leaflet-popup-content-wrapper {
+            background: rgba(0, 0, 0, 0.95);
+            color: #fff;
+            border: 2px solid #DAA520;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+        
+        .leaflet-popup-content {
+            margin: 15px;
+        }
+        
+        .leaflet-popup-tip {
+            background: rgba(0, 0, 0, 0.95);
+            border: 2px solid #DAA520;
+        }
+        
+        /* Scrollbar styling */
+        .info-panel::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .info-panel::-webkit-scrollbar-track {
+            background: #1a1a1a;
+            border-radius: 4px;
+        }
+        
+        .info-panel::-webkit-scrollbar-thumb {
+            background: #DAA520;
+            border-radius: 4px;
+        }
+        
+        /* Map layer selector */
+        .layer-control {
+            position: absolute;
+            top: 15px;
+            right: 305px;
+            background: rgba(0, 0, 0, 0.95);
+            padding: 12px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(218, 165, 32, 0.4);
+            border: 2px solid #DAA520;
+            z-index: 1000;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .layer-toggle-btn {
+            background: rgba(0, 0, 0, 0.95);
+            color: #DAA520;
+            border: 2px solid #DAA520;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: all 0.3s;
+            width: 100%;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .layer-toggle-btn:hover {
+            background: #DAA520;
+            color: #000;
+        }
+        
+        .layer-options {
+            margin-top: 10px;
+            display: none;
+        }
+        
+        .layer-options.active {
+            display: block;
+        }
+        
+        .layer-control h4 {
+            display: none;
+        }
+        
+        .layer-option {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+            cursor: pointer;
+            color: #fff;
+            font-size: 14px;
+        }
+        
+        .layer-option:hover {
+            color: #DAA520;
+        }
+        
+        .layer-option input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            margin-right: 10px;
+            cursor: pointer;
+            accent-color: #DAA520;
+        }
+        
+        /* Mobile responsive */
+        @media (max-width: 768px) {
+            .info-panel {
+                top: auto;
+                bottom: 0;
+                right: 0;
+                left: 0;
+                max-width: 100%;
+                max-height: 40vh;
+                border-radius: 12px 12px 0 0;
+                padding: 12px;
+            }
+            
+            .layer-control {
+                top: 10px;
+                right: 10px;
+                left: auto;
+                max-width: 120px;
+                padding: 8px;
+            }
+            
+            .layer-toggle-btn {
+                padding: 8px 10px;
+                font-size: 12px;
+            }
+            
+            .layer-toggle-btn .btn-text {
+                display: none;
+            }
+            
+            .layer-toggle-btn .btn-icon {
+                display: inline;
+                font-size: 18px;
+            }
+            
+            .layer-options {
+                font-size: 12px;
+            }
+            
+            .layer-option {
+                margin: 5px 0;
+                font-size: 12px;
+            }
+            
+            .filter-section {
+                max-height: 20vh;
+                overflow-y: auto;
+                margin: 10px 0;
+                padding: 10px 0;
+            }
+            
+            .filter-title {
+                font-size: 14px;
+                margin-bottom: 8px;
+            }
+            
+            .filter-buttons {
+                gap: 5px;
+                margin-bottom: 8px;
+            }
+            
+            .filter-btn {
+                padding: 5px 8px;
+                font-size: 11px;
+            }
+            
+            .zone-filter {
+                margin: 4px 0;
+                padding: 3px;
+                font-size: 13px;
+            }
+            
+            .zone-filter input[type="checkbox"] {
+                width: 18px;
+                height: 18px;
+                margin-right: 8px;
+            }
+            
+            .zone-count {
+                font-size: 12px;
+            }
+            
+            .stats {
+                margin-top: 10px;
+                padding-top: 10px;
+                font-size: 13px;
+            }
+            
+            .stats div {
+                margin: 5px 0;
+            }
+            
+            .panel-logo {
+                display: none;
+            }
+            
+            .info-panel h3 {
+                font-size: 14px;
+                margin-bottom: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="login-screen">
+        <div class="login-container">
+            <div class="login-logo">
+                <img src="https://img1.wsimg.com/isteam/ip/a5a64655-2488-43b8-b346-231454d70395/logo/11080412_10153767106297786_2179624904083065507_o.jpg" alt="Ride Oklahoma Charities">
+            </div>
+            <h2 class="login-title">Toy Drive Map Access</h2>
+            <form class="login-form" onsubmit="return handleLogin(event)">
+                <input type="text" id="username" placeholder="Username" required>
+                <input type="password" id="password" placeholder="Password" required>
+                <button type="submit">Login</button>
+            </form>
+            <div class="error-message" id="error-message">Invalid username or password</div>
+        </div>
+    </div>
+
+    <!-- Map Screen -->
+    <div id="map-screen">
+        <div id="map"></div>
+        
+        <!-- Map Layer Selector -->
+        <div class="layer-control">
+            <button class="layer-toggle-btn" onclick="toggleLayerMenu()">
+                <span class="btn-icon">🗂️</span>
+                <span class="btn-text">Map Style</span>
+                <span id="layer-arrow">▼</span>
+            </button>
+            <div class="layer-options" id="layerOptions">
+                <label class="layer-option">
+                    <input type="radio" name="map-layer" value="dark" checked onchange="changeMapLayer('dark')">
+                    Dark Mode
+                </label>
+                <label class="layer-option">
+                    <input type="radio" name="map-layer" value="light" onchange="changeMapLayer('light')">
+                    Light Mode
+                </label>
+                <label class="layer-option">
+                    <input type="radio" name="map-layer" value="satellite" onchange="changeMapLayer('satellite')">
+                    Satellite
+                </label>
+                <label class="layer-option">
+                    <input type="radio" name="map-layer" value="streets" onchange="changeMapLayer('streets')">
+                    Street Map
+                </label>
+            </div>
+        </div>
+        
+        <div class="info-panel">
+            <div class="panel-logo">
+                <img src="https://img1.wsimg.com/isteam/ip/a5a64655-2488-43b8-b346-231454d70395/logo/11080412_10153767106297786_2179624904083065507_o.jpg" alt="ROC">
+            </div>
+            <h3>🎁 Toy Drive Pickups</h3>
+            
+            <div class="filter-section">
+                <div class="filter-title">Filter by Zone:</div>
+                <div class="filter-buttons">
+                    <button class="filter-btn" onclick="selectAllZones()">Select All</button>
+                    <button class="filter-btn" onclick="clearAllZones()">Clear All</button>
+                </div>
+                <div id="zone-filters"></div>
+            </div>
+            
+            <div class="stats">
+                <div><strong>Showing:</strong> <span id="visible-locations">0</span> of <span id="total-locations">0</span></div>
+                <div><strong>Total Boxes:</strong> <span id="total-boxes">0</span></div>
+            </div>
+        </div>
+        <div class="load-status" id="status">Loading...</div>
+    </div>
+
+    <script>
+        // Login handling
+        function handleLogin(event) {
+            event.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            if (username === 'ROCadmin' && password === 'ROC2025$') {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('map-screen').style.display = 'block';
+                initMap();
+            } else {
+                document.getElementById('error-message').style.display = 'block';
+                setTimeout(() => {
+                    document.getElementById('error-message').style.display = 'none';
+                }, 3000);
+            }
+            return false;
+        }
+
+        let map, allLocations = [], markersByZone = {}, activeZones = new Set();
+        let currentLayer, labelsLayer;
+        const csvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSgpAUgIVPI4RLElYxQvF-1-EeJUhabXAYjdq0yiJ_aiKK8LYOikwIB95y9EfJXUxefhubVlxpXZDBP/pub?output=csv';
+
+        const mapLayers = {
+            dark: {
+                base: 'https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png',
+                labels: 'https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png',
+                attribution: '© OpenStreetMap, © CartoDB'
+            },
+            light: {
+                base: 'https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',
+                labels: 'https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png',
+                attribution: '© OpenStreetMap, © CartoDB'
+            },
+            satellite: {
+                base: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                labels: 'https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png',
+                attribution: '© Esri, © OpenStreetMap'
+            },
+            streets: {
+                base: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                labels: null,
+                attribution: '© OpenStreetMap contributors'
+            }
+        };
+
+        function changeMapLayer(layerType) {
+            if (currentLayer) {
+                map.removeLayer(currentLayer);
+            }
+            if (labelsLayer) {
+                map.removeLayer(labelsLayer);
+            }
+
+            const layer = mapLayers[layerType];
+            
+            currentLayer = L.tileLayer(layer.base, {
+                attribution: layer.attribution,
+                maxZoom: 19
+            }).addTo(map);
+
+            if (layer.labels) {
+                labelsLayer = L.tileLayer(layer.labels, {
+                    maxZoom: 19
+                }).addTo(map);
+            }
+        }
+
+        function initMap() {
+            map = L.map('map', {
+                preferCanvas: true
+            }).setView([35.4676, -97.5164], 10);
+
+            // Initialize with dark mode
+            changeMapLayer('dark');
+
+            loadMapData();
+        }
+
+        function toggleLayerMenu() {
+            const options = document.getElementById('layerOptions');
+            const arrow = document.getElementById('layer-arrow');
+            options.classList.toggle('active');
+            arrow.textContent = options.classList.contains('active') ? '▲' : '▼';
+        }
+
+        function showStatus(msg) {
+            const s = document.getElementById('status');
+            s.textContent = msg;
+            s.style.display = 'block';
+        }
+
+        function hideStatus() {
+            document.getElementById('status').style.display = 'none';
+        }
+
+        function createZoneFilters() {
+            const container = document.getElementById('zone-filters');
+            container.innerHTML = '';
+            
+            const zones = Object.keys(markersByZone).sort();
+            zones.forEach(zone => {
+                if (!zone || zone === 'undefined') return;
+                
+                const count = markersByZone[zone].length;
+                const div = document.createElement('div');
+                div.className = 'zone-filter';
+                
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.id = `zone-${zone}`;
+                checkbox.checked = true;
+                checkbox.onchange = () => toggleZone(zone);
+                
+                const label = document.createElement('label');
+                label.htmlFor = `zone-${zone}`;
+                label.innerHTML = `${zone} <span class="zone-count">(${count})</span>`;
+                
+                div.appendChild(checkbox);
+                div.appendChild(label);
+                div.onclick = (e) => {
+                    if (e.target !== checkbox) {
+                        checkbox.checked = !checkbox.checked;
+                        toggleZone(zone);
+                    }
+                };
+                
+                container.appendChild(div);
+                activeZones.add(zone);
+            });
+        }
+
+        function toggleZone(zone) {
+            const checkbox = document.getElementById(`zone-${zone}`);
+            const markers = markersByZone[zone] || [];
+            
+            if (checkbox.checked) {
+                activeZones.add(zone);
+                markers.forEach(m => {
+                    if (!map.hasLayer(m)) {
+                        m.addTo(map);
+                    }
+                });
+            } else {
+                activeZones.delete(zone);
+                markers.forEach(m => {
+                    if (map.hasLayer(m)) {
+                        map.removeLayer(m);
+                    }
+                });
+            }
+            
+            updateStats();
+        }
+
+        function selectAllZones() {
+            Object.keys(markersByZone).forEach(zone => {
+                const checkbox = document.getElementById(`zone-${zone}`);
+                if (checkbox && !checkbox.checked) {
+                    checkbox.checked = true;
+                    toggleZone(zone);
+                }
+            });
+        }
+
+        function clearAllZones() {
+            Object.keys(markersByZone).forEach(zone => {
+                const checkbox = document.getElementById(`zone-${zone}`);
+                if (checkbox && checkbox.checked) {
+                    checkbox.checked = false;
+                    toggleZone(zone);
+                }
+            });
+        }
+
+        function updateStats() {
+            const totalBoxes = allLocations.reduce((sum, l) => sum + parseInt(l.boxes || 0), 0);
+            const visibleLocations = allLocations.filter(l => activeZones.has(l.zone)).length;
+            
+            document.getElementById('total-locations').textContent = allLocations.length;
+            document.getElementById('visible-locations').textContent = visibleLocations;
+            document.getElementById('total-boxes').textContent = totalBoxes;
+        }
+
+        async function loadMapData() {
+            showStatus('Loading locations...');
+            
+            // Clear existing data
+            Object.values(markersByZone).flat().forEach(m => m.remove());
+            markersByZone = {};
+            allLocations = [];
+            activeZones.clear();
+
+            try {
+                Papa.parse(csvUrl, {
+                    download: true,
+                    header: true,
+                    skipEmptyLines: true,
+                    complete: function(results) {
+                        const locs = results.data.filter(r => r.Business && r.Business.trim());
+                        
+                        locs.forEach(loc => {
+                            const lat = parseFloat(loc.Latitude || loc[' Latitude'] || loc['Latitude']);
+                            const lng = parseFloat(loc.Longitude || loc[' Longitude'] || loc['Longitude']);
+
+                            if (!isNaN(lat) && !isNaN(lng)) {
+                                let zone = loc['Pick up Zone'] || 'Unknown';
+                                if (zone === 'Jone') zone = 'Jones';
+                                
+                                const ld = {
+                                    boxes: loc['# boxes'] || '1',
+                                    business: loc.Business,
+                                    address: loc.Address,
+                                    city: loc.City,
+                                    zip: loc[' Zip'],
+                                    zone: zone,
+                                    lat: lat,
+                                    lng: lng
+                                };
+                                
+                                allLocations.push(ld);
+                                
+                                // All markers in ROC gold - same size
+                                const marker = L.circleMarker([lat, lng], {
+                                    radius: 10,
+                                    fillColor: '#DAA520',
+                                    color: '#000',
+                                    weight: 3,
+                                    opacity: 1,
+                                    fillOpacity: 0.9
+                                }).addTo(map);
+                                
+                                marker.bindPopup(`
+                                    <strong style="color: #DAA520; font-size: 16px;">${ld.business}</strong><br><br>
+                                    <strong>📦 Boxes:</strong> ${ld.boxes}<br>
+                                    <strong>📍 Address:</strong> ${ld.address}<br>
+                                    ${ld.city}, OK ${ld.zip}<br>
+                                    <strong>Zone:</strong> ${ld.zone}
+                                `);
+                                
+                                if (!markersByZone[zone]) {
+                                    markersByZone[zone] = [];
+                                }
+                                markersByZone[zone].push(marker);
+                            }
+                        });
+                        
+                        createZoneFilters();
+                        updateStats();
+                        hideStatus();
+                        
+                        if (allLocations.length > 0) {
+                            const allMarkers = Object.values(markersByZone).flat();
+                            const group = L.featureGroup(allMarkers);
+                            map.fitBounds(group.getBounds().pad(0.1));
+                        }
+                    },
+                    error: function(err) {
+                        console.error('Error:', err);
+                        showStatus('Error loading data');
+                    }
+                });
+            } catch (err) {
+                console.error('Error:', err);
+                showStatus('Error loading map');
+            }
+        }
+    </script>
+</body>
+</html>
